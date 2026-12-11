@@ -1,0 +1,1 @@
+0.7.4: Absturz beim Auswählen eines Elements auf schmalen Bildschirmen behoben. Der Editor ist jetzt flexibel: das Etikett behält immer mindestens ein Fünftel des Bildschirms, die Leiste überdeckt Speichern/Drucken nicht mehr, im Querformat steht die Leiste neben der Zeichenfläche, und obere Leiste sowie Schaltflächenraster passen sich kleinen Telefonen an.

@@ -1,0 +1,1 @@
+0.7.4: Fixed a crash when selecting an element on narrow screens. The editor is now responsive: the label always keeps at least a fifth of the screen, the panel no longer overlaps Save/Print, landscape puts the panel next to the canvas, and the top bar plus button grids adapt to small phones.
