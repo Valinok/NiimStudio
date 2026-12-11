@@ -66,7 +66,7 @@ fun ConnectorIcon(con: Connector, modifier: Modifier = Modifier, color: Color = 
 fun ConnectorPicker(vm: EditorViewModel) {
     val sel = vm.selected as? ConnectorEl
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Adaptive(88.dp),
         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
         contentPadding = PaddingValues(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

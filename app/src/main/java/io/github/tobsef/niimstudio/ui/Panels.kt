@@ -119,7 +119,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 
 @Composable
-fun BottomPanel(vm: EditorViewModel, modifier: Modifier = Modifier, extraBodyHeight: Dp = 0.dp) {
+fun BottomPanel(
+    vm: EditorViewModel,
+    modifier: Modifier = Modifier,
+    bodyHeight: Dp = 200.dp,
+    showTabs: Boolean = true,
+) {
     val sel = vm.selected
     val tabs = vm.tabsFor(sel)
     androidx.compose.runtime.LaunchedEffect(tabs, vm.tab) {
@@ -127,62 +132,64 @@ fun BottomPanel(vm: EditorViewModel, modifier: Modifier = Modifier, extraBodyHei
     }
     Column(modifier.fillMaxWidth().background(Color.White)) {
         // tab row
-        Row(
-            Modifier.fillMaxWidth().background(AppColors.TabBg).height(52.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.Bottom) {
-                for (t in tabs) {
-                    val selTab = t == vm.tab
-                    Box(
-                        Modifier
-                            .height(if (selTab) 52.dp else 46.dp)
-                            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                            .background(if (selTab) Color.White else Color.Transparent)
-                            .testTag("tab_${t.name}")
-                            .clickable { vm.tab = t; vm.panelExpanded = true }
-                            .padding(horizontal = 18.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                stringResource(t.title),
-                                color = if (selTab) AppColors.Accent else Color(0xFF666666),
-                                fontSize = 16.sp,
-                                fontWeight = if (selTab) FontWeight.SemiBold else FontWeight.Normal,
-                            )
-                            if (selTab && sel == null) {
-                                Box(Modifier.padding(top = 3.dp).size(18.dp, 3.dp).clip(CircleShape).background(AppColors.Accent))
+        if (showTabs) {
+            Row(
+                Modifier.fillMaxWidth().background(AppColors.TabBg).height(52.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.Bottom) {
+                    for (t in tabs) {
+                        val selTab = t == vm.tab
+                        Box(
+                            Modifier
+                                .height(if (selTab) 52.dp else 46.dp)
+                                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                                .background(if (selTab) Color.White else Color.Transparent)
+                                .testTag("tab_${t.name}")
+                                .clickable { vm.tab = t; vm.panelExpanded = true }
+                                .padding(horizontal = 18.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    stringResource(t.title),
+                                    color = if (selTab) AppColors.Accent else Color(0xFF666666),
+                                    fontSize = 16.sp,
+                                    fontWeight = if (selTab) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                                if (selTab && sel == null) {
+                                    Box(Modifier.padding(top = 3.dp).size(18.dp, 3.dp).clip(CircleShape).background(AppColors.Accent))
+                                }
                             }
                         }
                     }
                 }
-            }
-            Box(
-                Modifier.size(56.dp, 52.dp).testTag("panel_toggle").clickable {
-                    if (vm.tab == PanelTab.SYMBOL) {
-                        vm.tab = if (sel is SymbolEl) PanelTab.CONTENT else PanelTab.ADD
-                    } else if (vm.tab == PanelTab.CONNECTOR) {
-                        vm.tab = if (sel is ConnectorEl) PanelTab.CONTENT else PanelTab.ADD
-                    } else {
-                        vm.panelExpanded = !vm.panelExpanded
-                    }
-                },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (vm.panelExpanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                    stringResource(R.string.expand_collapse),
-                )
+                Box(
+                    Modifier.size(56.dp, 52.dp).testTag("panel_toggle").clickable {
+                        if (vm.tab == PanelTab.SYMBOL) {
+                            vm.tab = if (sel is SymbolEl) PanelTab.CONTENT else PanelTab.ADD
+                        } else if (vm.tab == PanelTab.CONNECTOR) {
+                            vm.tab = if (sel is ConnectorEl) PanelTab.CONTENT else PanelTab.ADD
+                        } else {
+                            vm.panelExpanded = !vm.panelExpanded
+                        }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (vm.panelExpanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                        stringResource(R.string.expand_collapse),
+                    )
+                }
             }
         }
         if (vm.panelExpanded) {
-            Box(Modifier.fillMaxWidth().height(200.dp + extraBodyHeight)) {
+            Box(Modifier.fillMaxWidth().height(bodyHeight)) {
                 when (vm.tab) {
                     PanelTab.ADD -> AddPanel(vm)
                     PanelTab.TEMPLATES -> TemplatesPanel(vm)
                     PanelTab.DATA -> DataPanel(vm)
-                    PanelTab.CONTENT -> sel?.let { ContentPanel(vm, it, extraBodyHeight) }
+                    PanelTab.CONTENT -> sel?.let { ContentPanel(vm, it, bodyHeight) }
                     PanelTab.STYLE -> sel?.let { StylePanel(vm, it) }
                     PanelTab.FONTS -> sel?.let { FontsPanel(vm, it) }
                     PanelTab.ARRANGE -> sel?.let { ArrangePanel(vm, it) }
@@ -268,7 +275,7 @@ private fun AddPanel(vm: EditorViewModel) {
         },
     )
     LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
+        columns = GridCells.Adaptive(76.dp),
         modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -305,7 +312,7 @@ private fun TemplatesPanel(vm: EditorViewModel) {
     var saveOpen by remember { mutableStateOf(false) }
     val copySuffix = stringResource(R.string.copy_suffix)
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Adaptive(150.dp),
         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -479,7 +486,7 @@ private fun DataPanel(vm: EditorViewModel) {
 // ====================================================================== Content
 
 @Composable
-private fun ContentPanel(vm: EditorViewModel, e: Element, extraBodyHeight: Dp = 0.dp) {
+private fun ContentPanel(vm: EditorViewModel, e: Element, bodyHeight: Dp = 200.dp) {
     if (e !is TextEl) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
             when (e) {
@@ -503,7 +510,7 @@ private fun ContentPanel(vm: EditorViewModel, e: Element, extraBodyHeight: Dp = 
     val fieldHeight = with(density) { fieldHeightPx.toDp() }
     val fieldTop = 10.dp
     val controlsTop = fieldTop + fieldHeight + 10.dp
-    val controlsHeight = (200.dp + extraBodyHeight - controlsTop - 4.dp).coerceAtLeast(0.dp)
+    val controlsHeight = (bodyHeight - controlsTop - 4.dp).coerceAtLeast(0.dp)
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -1028,7 +1035,7 @@ private fun SymbolPicker(vm: EditorViewModel) {
             Text(if (cat == "★") stringResource(R.string.symbols_no_favorites) else stringResource(R.string.nothing_found), Modifier.padding(20.dp), color = AppColors.TextGrey)
         }
         LazyVerticalGrid(
-            columns = GridCells.Fixed(5),
+            columns = GridCells.Adaptive(56.dp),
             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -78,7 +78,9 @@ import io.github.tobsef.niimstudio.render.RenderCtx
 import io.github.tobsef.niimstudio.render.Renderer
 import android.text.TextPaint
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
@@ -528,9 +530,12 @@ fun LabelCanvas(vm: EditorViewModel, modifier: Modifier = Modifier) {
             }
         }
 
-        // Floating action bar above the selection
+        // Floating action bar above the selection. It is skipped on a canvas too small to hold
+        // it; previously the clamp range collapsed and threw IllegalArgumentException there.
         val sel = vm.selected
-        if (sel != null && !dragging && size.width > 0 && editId == null) {
+        val barMinWidth = with(density) { 40.dp.toPx() }
+        val barMinHeight = with(density) { 56.dp.toPx() }
+        if (sel != null && !dragging && size.width >= barMinWidth && size.height >= barMinHeight && editId == null) {
             val s = scale(doc)
             val o = labelOrigin(s)
             val f = sel.frame
@@ -540,12 +545,21 @@ fun LabelCanvas(vm: EditorViewModel, modifier: Modifier = Modifier) {
             val cx = (pts.minOf { it.x } + pts.maxOf { it.x }) / 2
             var barSize by remember { mutableStateOf(IntSize(0, 0)) }
             val gap = with(density) { 12.dp.toPx() }
+            val minX = with(density) { 8.dp.toPx() }
+            val minY = with(density) { 4.dp.toPx() }
+            val barMaxWidth = with(density) { (size.width - 2 * minX).coerceAtLeast(0f).toDp() }
             val above = top - gap - barSize.height
-            val y = if (above > with(density) { 4.dp.toPx() }) above else bottom + gap
-            val x = (cx - barSize.width / 2).coerceIn(with(density) { 8.dp.toPx() }, max(0f, size.width - barSize.width - with(density) { 8.dp.toPx() }))
+            val maxY = (size.height - barSize.height - minY).coerceAtLeast(minY)
+            val y = (if (above > minY) above else bottom + gap).coerceIn(minY, maxY)
+            val maxX = (size.width - barSize.width - minX).coerceAtLeast(minX)
+            val x = if (maxX <= minX) minX else cx.coerceIn(minX, maxX)
             Row(
                 Modifier
                     .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                    // On a narrow phone the bar is wider than the canvas: let it scroll
+                    // sideways instead of pushing its buttons off screen.
+                    .widthIn(max = barMaxWidth)
+                    .horizontalScroll(rememberScrollState())
                     .onSizeChanged { barSize = it }
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFF111111))
