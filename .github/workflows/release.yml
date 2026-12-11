@@ -17,6 +17,12 @@ on:
     tags:
       - '[0-9]+.[0-9]+'
       - '[0-9]+.[0-9]+.[0-9]+'
+  # Manual re-run for the tag that points at the current default-branch commit.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag (must match versionName in app/build.gradle.kts)
+        required: true
 
 permissions:
   contents: write
@@ -42,15 +48,20 @@ jobs:
 
       - name: Check tag, version and changelog
         run: |
+          tag="$GITHUB_REF_NAME"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            tag="${{ inputs.tag }}"
+          fi
           name=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
           code=$(sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
-          if [ "$GITHUB_REF_NAME" != "$name" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $name"; exit 1
+          if [ "$tag" != "$name" ]; then
+            echo "::error::Tag $tag does not match versionName $name"; exit 1
           fi
           for locale in en-US de-DE; do
             test -f "fastlane/metadata/android/$locale/changelogs/$code.txt" \
               || { echo "::error::Missing fastlane/metadata/android/$locale/changelogs/$code.txt"; exit 1; }
           done
+          echo "TAG=$tag" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
           echo "APK=app/build/outputs/apk/release/NiimStudio-$name-release.apk" >> "$GITHUB_ENV"
 
@@ -88,8 +99,8 @@ jobs:
             echo
             echo "**Signing certificate SHA-256:** \`$SIGNING_CERT_SHA256\`"
           } > notes.md
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$APK" --title "NiimStudio $GITHUB_REF_NAME" --notes-file notes.md
+            gh release create "$TAG" "$APK" --title "NiimStudio $TAG" --notes-file notes.md
           fi
